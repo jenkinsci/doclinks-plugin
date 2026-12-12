@@ -38,240 +38,277 @@ import org.apache.commons.httpclient.util.DateUtil;
 import org.htmlunit.Page;
 import org.htmlunit.html.HtmlPage;
 
-/**
- *
- */
+/** */
 public class ArtifactsDocLinksDocumentHudsonTest extends ArtifactDocLinksHudsonTestCase {
-    private static final int BUILD_TIMEOUT = 10;
+  private static final int BUILD_TIMEOUT = 10;
 
-    public void testInitialPath() throws Exception {
-        WebClient wc = getWebClient();
+  public void testInitialPath() throws Exception {
+    WebClient wc = getWebClient();
 
-        FreeStyleProject p = createFreeStyleProject();
-        {
-            p.getBuildersList().clear();
-            p.getBuildersList().add(new TestZipBuilder("artifact1.zip"));
-            p.getPublishersList().clear();
-            p.getPublishersList().add(new ArtifactArchiver("artifact1.zip", "", false));
-            p.getPublishersList()
-                    .add(new ArtifactsDocLinksPublisher(
-                            Arrays.asList(new ArtifactsDocLinksConfig("Test", "artifact1.zip", null, null))));
-            p.save();
+    FreeStyleProject p = createFreeStyleProject();
+    {
+      p.getBuildersList().clear();
+      p.getBuildersList().add(new TestZipBuilder("artifact1.zip"));
+      p.getPublishersList().clear();
+      p.getPublishersList().add(new ArtifactArchiver("artifact1.zip", "", false));
+      p.getPublishersList()
+          .add(
+              new ArtifactsDocLinksPublisher(
+                  Arrays.asList(new ArtifactsDocLinksConfig("Test", "artifact1.zip", null, null))));
+      p.save();
 
-            FreeStyleBuild build = p.scheduleBuild2(0).get(BUILD_TIMEOUT, TimeUnit.SECONDS);
-            ArtifactsDocLinksAction action = build.getAction(ArtifactsDocLinksAction.class);
-            ArtifactsDocLinksDocument doc =
-                    action.getArtifactsDocLinksDocumentList().get(0);
+      FreeStyleBuild build = p.scheduleBuild2(0).get(BUILD_TIMEOUT, TimeUnit.SECONDS);
+      ArtifactsDocLinksAction action = build.getAction(ArtifactsDocLinksAction.class);
+      ArtifactsDocLinksDocument doc = action.getArtifactsDocLinksDocumentList().get(0);
 
-            HtmlPage page = wc.getPage(build, String.format("%s/%s", action.getUrlName(), doc.getUrl()));
-            assertTrue(page.asNormalizedText(), page.asNormalizedText().contains("Default top page."));
-        }
-
-        {
-            p.getBuildersList().clear();
-            p.getBuildersList().add(new TestZipBuilder("artifact1.zip"));
-            p.getPublishersList().clear();
-            p.getPublishersList().add(new ArtifactArchiver("artifact1.zip", "", false));
-            p.getPublishersList()
-                    .add(new ArtifactsDocLinksPublisher(
-                            Arrays.asList(new ArtifactsDocLinksConfig("Test", "artifact1.zip", "subdir", null))));
-            p.save();
-
-            FreeStyleBuild build = p.scheduleBuild2(0).get(BUILD_TIMEOUT, TimeUnit.SECONDS);
-            ArtifactsDocLinksAction action = build.getAction(ArtifactsDocLinksAction.class);
-            ArtifactsDocLinksDocument doc =
-                    action.getArtifactsDocLinksDocumentList().get(0);
-
-            HtmlPage page = wc.getPage(build, String.format("%s/%s", action.getUrlName(), doc.getUrl()));
-            assertTrue(page.asNormalizedText(), page.asNormalizedText().contains("Page in a sub directory."));
-        }
+      HtmlPage page = wc.getPage(build, String.format("%s/%s", action.getUrlName(), doc.getUrl()));
+      assertTrue(page.asNormalizedText(), page.asNormalizedText().contains("Default top page."));
     }
 
-    public void testIndexFile() throws Exception {
-        WebClient wc = getWebClient();
+    {
+      p.getBuildersList().clear();
+      p.getBuildersList().add(new TestZipBuilder("artifact1.zip"));
+      p.getPublishersList().clear();
+      p.getPublishersList().add(new ArtifactArchiver("artifact1.zip", "", false));
+      p.getPublishersList()
+          .add(
+              new ArtifactsDocLinksPublisher(
+                  Arrays.asList(
+                      new ArtifactsDocLinksConfig("Test", "artifact1.zip", "subdir", null))));
+      p.save();
 
-        FreeStyleProject p = createFreeStyleProject();
-        {
-            p.getBuildersList().clear();
-            p.getBuildersList().add(new TestZipBuilder("artifact1.zip"));
-            p.getPublishersList().clear();
-            p.getPublishersList().add(new ArtifactArchiver("artifact1.zip", "", false));
-            p.getPublishersList()
-                    .add(new ArtifactsDocLinksPublisher(
-                            Arrays.asList(new ArtifactsDocLinksConfig("Test", "artifact1.zip", null, null))));
-            p.save();
+      FreeStyleBuild build = p.scheduleBuild2(0).get(BUILD_TIMEOUT, TimeUnit.SECONDS);
+      ArtifactsDocLinksAction action = build.getAction(ArtifactsDocLinksAction.class);
+      ArtifactsDocLinksDocument doc = action.getArtifactsDocLinksDocumentList().get(0);
 
-            FreeStyleBuild build = p.scheduleBuild2(0).get(BUILD_TIMEOUT, TimeUnit.SECONDS);
-            ArtifactsDocLinksAction action = build.getAction(ArtifactsDocLinksAction.class);
-            ArtifactsDocLinksDocument doc =
-                    action.getArtifactsDocLinksDocumentList().get(0);
-
-            {
-                // index.html
-                HtmlPage page = wc.getPage(build, String.format("%s/%s/subdir", action.getUrlName(), doc.getUrl()));
-                assertTrue(page.asNormalizedText(), page.asNormalizedText().contains("Page in a sub directory."));
-            }
-
-            {
-                // index.htm
-                HtmlPage page = wc.getPage(build, String.format("%s/%s/subdir2/", action.getUrlName(), doc.getUrl()));
-                assertTrue(page.asNormalizedText(), page.asNormalizedText().contains("Page in a sub directory 2."));
-            }
-        }
-
-        {
-            p.getBuildersList().clear();
-            p.getBuildersList().add(new TestZipBuilder("artifact1.zip"));
-            p.getPublishersList().clear();
-            p.getPublishersList().add(new ArtifactArchiver("artifact1.zip", "", false));
-            p.getPublishersList()
-                    .add(new ArtifactsDocLinksPublisher(
-                            Arrays.asList(new ArtifactsDocLinksConfig("Test", "artifact1.zip", null, "   "))));
-            p.save();
-
-            FreeStyleBuild build = p.scheduleBuild2(0).get(BUILD_TIMEOUT, TimeUnit.SECONDS);
-            ArtifactsDocLinksAction action = build.getAction(ArtifactsDocLinksAction.class);
-            ArtifactsDocLinksDocument doc =
-                    action.getArtifactsDocLinksDocumentList().get(0);
-
-            {
-                // index.html
-                HtmlPage page = wc.getPage(build, String.format("%s/%s/subdir", action.getUrlName(), doc.getUrl()));
-                assertTrue(page.asNormalizedText(), page.asNormalizedText().contains("Page in a sub directory."));
-            }
-
-            {
-                // index.htm
-                HtmlPage page = wc.getPage(build, String.format("%s/%s/subdir2/", action.getUrlName(), doc.getUrl()));
-                assertTrue(page.asNormalizedText(), page.asNormalizedText().contains("Page in a sub directory 2."));
-            }
-        }
-
-        {
-            p.getBuildersList().clear();
-            p.getBuildersList().add(new TestZipBuilder("artifact1.zip"));
-            p.getPublishersList().clear();
-            p.getPublishersList().add(new ArtifactArchiver("artifact1.zip", "", false));
-            p.getPublishersList()
-                    .add(new ArtifactsDocLinksPublisher(Arrays.asList(new ArtifactsDocLinksConfig(
-                            "Test", "artifact1.zip", null, "   default.html   ,   default.htm"))));
-            p.save();
-
-            FreeStyleBuild build = p.scheduleBuild2(0).get(BUILD_TIMEOUT, TimeUnit.SECONDS);
-            ArtifactsDocLinksAction action = build.getAction(ArtifactsDocLinksAction.class);
-            ArtifactsDocLinksDocument doc =
-                    action.getArtifactsDocLinksDocumentList().get(0);
-
-            {
-                // default.html
-                HtmlPage page = wc.getPage(build, String.format("%s/%s/subdir", action.getUrlName(), doc.getUrl()));
-                assertTrue(
-                        page.asNormalizedText(),
-                        page.asNormalizedText().contains("Alternate page in a sub directory."));
-            }
-
-            {
-                // default.htm
-                HtmlPage page = wc.getPage(build, String.format("%s/%s/subdir2/", action.getUrlName(), doc.getUrl()));
-                assertTrue(
-                        page.asNormalizedText(),
-                        page.asNormalizedText().contains("Alternate page in a sub directory 2."));
-            }
-        }
+      HtmlPage page = wc.getPage(build, String.format("%s/%s", action.getUrlName(), doc.getUrl()));
+      assertTrue(
+          page.asNormalizedText(), page.asNormalizedText().contains("Page in a sub directory."));
     }
+  }
 
-    public void testIndexFileWithoutDirectoryEntry() throws Exception {
-        WebClient wc = getWebClient();
+  public void testIndexFile() throws Exception {
+    WebClient wc = getWebClient();
 
-        FreeStyleProject p = createFreeStyleProject();
+    FreeStyleProject p = createFreeStyleProject();
+    {
+      p.getBuildersList().clear();
+      p.getBuildersList().add(new TestZipBuilder("artifact1.zip"));
+      p.getPublishersList().clear();
+      p.getPublishersList().add(new ArtifactArchiver("artifact1.zip", "", false));
+      p.getPublishersList()
+          .add(
+              new ArtifactsDocLinksPublisher(
+                  Arrays.asList(new ArtifactsDocLinksConfig("Test", "artifact1.zip", null, null))));
+      p.save();
 
-        p.getBuildersList().clear();
-        p.getBuildersList().add(new TestZipBuilder("artifact1.zip", true));
-        p.getPublishersList().clear();
-        p.getPublishersList().add(new ArtifactArchiver("artifact1.zip", "", false));
-        p.getPublishersList()
-                .add(new ArtifactsDocLinksPublisher(
-                        Arrays.asList(new ArtifactsDocLinksConfig("Test", "artifact1.zip", null, null))));
-        p.save();
+      FreeStyleBuild build = p.scheduleBuild2(0).get(BUILD_TIMEOUT, TimeUnit.SECONDS);
+      ArtifactsDocLinksAction action = build.getAction(ArtifactsDocLinksAction.class);
+      ArtifactsDocLinksDocument doc = action.getArtifactsDocLinksDocumentList().get(0);
 
-        FreeStyleBuild build = p.scheduleBuild2(0).get(BUILD_TIMEOUT, TimeUnit.SECONDS);
-        ArtifactsDocLinksAction action = build.getAction(ArtifactsDocLinksAction.class);
-        ArtifactsDocLinksDocument doc =
-                action.getArtifactsDocLinksDocumentList().get(0);
-
+      {
         // index.html
-        HtmlPage page = wc.getPage(build, String.format("%s/%s/subdir", action.getUrlName(), doc.getUrl()));
-        assertTrue(page.asNormalizedText(), page.asNormalizedText().contains("Page in a sub directory."));
+        HtmlPage page =
+            wc.getPage(build, String.format("%s/%s/subdir", action.getUrlName(), doc.getUrl()));
+        assertTrue(
+            page.asNormalizedText(), page.asNormalizedText().contains("Page in a sub directory."));
+      }
+
+      {
+        // index.htm
+        HtmlPage page =
+            wc.getPage(build, String.format("%s/%s/subdir2/", action.getUrlName(), doc.getUrl()));
+        assertTrue(
+            page.asNormalizedText(),
+            page.asNormalizedText().contains("Page in a sub directory 2."));
+      }
     }
 
-    public void testLinksInDocuments() throws Exception {
-        WebClient wc = getWebClient();
+    {
+      p.getBuildersList().clear();
+      p.getBuildersList().add(new TestZipBuilder("artifact1.zip"));
+      p.getPublishersList().clear();
+      p.getPublishersList().add(new ArtifactArchiver("artifact1.zip", "", false));
+      p.getPublishersList()
+          .add(
+              new ArtifactsDocLinksPublisher(
+                  Arrays.asList(
+                      new ArtifactsDocLinksConfig("Test", "artifact1.zip", null, "   "))));
+      p.save();
 
-        FreeStyleProject p = createFreeStyleProject();
-        p.getBuildersList().clear();
-        p.getBuildersList().add(new TestZipBuilder("artifact1.zip"));
-        p.getPublishersList().clear();
-        p.getPublishersList().add(new ArtifactArchiver("artifact1.zip", null, false));
-        p.getPublishersList()
-                .add(new ArtifactsDocLinksPublisher(
-                        Arrays.asList(new ArtifactsDocLinksConfig("Test", "artifact1.zip", null, null))));
-        p.save();
+      FreeStyleBuild build = p.scheduleBuild2(0).get(BUILD_TIMEOUT, TimeUnit.SECONDS);
+      ArtifactsDocLinksAction action = build.getAction(ArtifactsDocLinksAction.class);
+      ArtifactsDocLinksDocument doc = action.getArtifactsDocLinksDocumentList().get(0);
 
-        FreeStyleBuild build = p.scheduleBuild2(0).get(BUILD_TIMEOUT, TimeUnit.SECONDS);
-        ArtifactsDocLinksAction action = build.getAction(ArtifactsDocLinksAction.class);
-        ArtifactsDocLinksDocument doc =
-                action.getArtifactsDocLinksDocumentList().get(0);
+      {
+        // index.html
+        HtmlPage page =
+            wc.getPage(build, String.format("%s/%s/subdir", action.getUrlName(), doc.getUrl()));
+        assertTrue(
+            page.asNormalizedText(), page.asNormalizedText().contains("Page in a sub directory."));
+      }
 
-        HtmlPage page = wc.getPage(build, String.format("%s/%s/contents", action.getUrlName(), doc.getUrl()));
-        assertTrue(page.asNormalizedText(), page.asNormalizedText().contains("This is a updated text."));
+      {
+        // index.htm
+        HtmlPage page =
+            wc.getPage(build, String.format("%s/%s/subdir2/", action.getUrlName(), doc.getUrl()));
+        assertTrue(
+            page.asNormalizedText(),
+            page.asNormalizedText().contains("Page in a sub directory 2."));
+      }
     }
 
-    public void testLastModifiedSince() throws Exception {
-        WebClient wc = getWebClient();
+    {
+      p.getBuildersList().clear();
+      p.getBuildersList().add(new TestZipBuilder("artifact1.zip"));
+      p.getPublishersList().clear();
+      p.getPublishersList().add(new ArtifactArchiver("artifact1.zip", "", false));
+      p.getPublishersList()
+          .add(
+              new ArtifactsDocLinksPublisher(
+                  Arrays.asList(
+                      new ArtifactsDocLinksConfig(
+                          "Test", "artifact1.zip", null, "   default.html   ,   default.htm"))));
+      p.save();
 
-        FreeStyleProject p = createFreeStyleProject();
-        p.getBuildersList().clear();
-        p.getPublishersList().clear();
-        p.getPublishersList().add(new ArtifactArchiver("artifact1.zip", null, false));
-        p.getPublishersList()
-                .add(new ArtifactsDocLinksPublisher(
-                        Arrays.asList(new ArtifactsDocLinksConfig("Test", "artifact1.zip", null, null))));
-        p.save();
-        updateTransientActions(p);
-        // Opening configure with TestZipBuilder causes 500.
-        p.getBuildersList().add(new CleanupBuilder());
-        p.getBuildersList().add(new TestZipBuilder("artifact1.zip"));
+      FreeStyleBuild build = p.scheduleBuild2(0).get(BUILD_TIMEOUT, TimeUnit.SECONDS);
+      ArtifactsDocLinksAction action = build.getAction(ArtifactsDocLinksAction.class);
+      ArtifactsDocLinksDocument doc = action.getArtifactsDocLinksDocumentList().get(0);
 
-        ArtifactsDocLinksProjectAction projectAction = p.getAction(ArtifactsDocLinksProjectAction.class);
+      {
+        // default.html
+        HtmlPage page =
+            wc.getPage(build, String.format("%s/%s/subdir", action.getUrlName(), doc.getUrl()));
+        assertTrue(
+            page.asNormalizedText(),
+            page.asNormalizedText().contains("Alternate page in a sub directory."));
+      }
 
-        FreeStyleBuild build = p.scheduleBuild2(0).get(BUILD_TIMEOUT, TimeUnit.SECONDS);
-        ArtifactsDocLinksAction action = build.getAction(ArtifactsDocLinksAction.class);
-        ArtifactsDocLinksDocument doc =
-                action.getArtifactsDocLinksDocumentList().get(0);
-
-        Page page = wc.getPage(new URL(
-                wc.getContextPath() + p.getUrl() + String.format("%s/%s", projectAction.getUrlName(), doc.getUrl())));
-        assertEquals(200, page.getWebResponse().getStatusCode());
-        Date lastModified = DateUtil.parseDate(page.getWebResponse().getResponseHeaderValue("Last-Modified"));
-        assertNotNull(lastModified);
-
-        wc.addRequestHeader("If-Modified-Since", DateUtil.formatDate(lastModified));
-        page = wc.getPage(new URL(
-                wc.getContextPath() + p.getUrl() + String.format("%s/%s", projectAction.getUrlName(), doc.getUrl())));
-        assertEquals(304, page.getWebResponse().getStatusCode());
-
-        page = wc.getPage(new URL(
-                wc.getContextPath() + p.getUrl() + String.format("%s/%s", projectAction.getUrlName(), doc.getUrl())));
-        assertEquals(304, page.getWebResponse().getStatusCode());
-
-        Thread.sleep(1000);
-
-        build = p.scheduleBuild2(0).get(BUILD_TIMEOUT, TimeUnit.SECONDS);
-        action = build.getAction(ArtifactsDocLinksAction.class);
-        doc = action.getArtifactsDocLinksDocumentList().get(0);
-
-        page = wc.getPage(new URL(
-                wc.getContextPath() + p.getUrl() + String.format("%s/%s", projectAction.getUrlName(), doc.getUrl())));
-        assertEquals(200, page.getWebResponse().getStatusCode());
+      {
+        // default.htm
+        HtmlPage page =
+            wc.getPage(build, String.format("%s/%s/subdir2/", action.getUrlName(), doc.getUrl()));
+        assertTrue(
+            page.asNormalizedText(),
+            page.asNormalizedText().contains("Alternate page in a sub directory 2."));
+      }
     }
+  }
+
+  public void testIndexFileWithoutDirectoryEntry() throws Exception {
+    WebClient wc = getWebClient();
+
+    FreeStyleProject p = createFreeStyleProject();
+
+    p.getBuildersList().clear();
+    p.getBuildersList().add(new TestZipBuilder("artifact1.zip", true));
+    p.getPublishersList().clear();
+    p.getPublishersList().add(new ArtifactArchiver("artifact1.zip", "", false));
+    p.getPublishersList()
+        .add(
+            new ArtifactsDocLinksPublisher(
+                Arrays.asList(new ArtifactsDocLinksConfig("Test", "artifact1.zip", null, null))));
+    p.save();
+
+    FreeStyleBuild build = p.scheduleBuild2(0).get(BUILD_TIMEOUT, TimeUnit.SECONDS);
+    ArtifactsDocLinksAction action = build.getAction(ArtifactsDocLinksAction.class);
+    ArtifactsDocLinksDocument doc = action.getArtifactsDocLinksDocumentList().get(0);
+
+    // index.html
+    HtmlPage page =
+        wc.getPage(build, String.format("%s/%s/subdir", action.getUrlName(), doc.getUrl()));
+    assertTrue(
+        page.asNormalizedText(), page.asNormalizedText().contains("Page in a sub directory."));
+  }
+
+  public void testLinksInDocuments() throws Exception {
+    WebClient wc = getWebClient();
+
+    FreeStyleProject p = createFreeStyleProject();
+    p.getBuildersList().clear();
+    p.getBuildersList().add(new TestZipBuilder("artifact1.zip"));
+    p.getPublishersList().clear();
+    p.getPublishersList().add(new ArtifactArchiver("artifact1.zip", null, false));
+    p.getPublishersList()
+        .add(
+            new ArtifactsDocLinksPublisher(
+                Arrays.asList(new ArtifactsDocLinksConfig("Test", "artifact1.zip", null, null))));
+    p.save();
+
+    FreeStyleBuild build = p.scheduleBuild2(0).get(BUILD_TIMEOUT, TimeUnit.SECONDS);
+    ArtifactsDocLinksAction action = build.getAction(ArtifactsDocLinksAction.class);
+    ArtifactsDocLinksDocument doc = action.getArtifactsDocLinksDocumentList().get(0);
+
+    HtmlPage page =
+        wc.getPage(build, String.format("%s/%s/contents", action.getUrlName(), doc.getUrl()));
+    assertTrue(
+        page.asNormalizedText(), page.asNormalizedText().contains("This is a updated text."));
+  }
+
+  public void testLastModifiedSince() throws Exception {
+    WebClient wc = getWebClient();
+
+    FreeStyleProject p = createFreeStyleProject();
+    p.getBuildersList().clear();
+    p.getPublishersList().clear();
+    p.getPublishersList().add(new ArtifactArchiver("artifact1.zip", null, false));
+    p.getPublishersList()
+        .add(
+            new ArtifactsDocLinksPublisher(
+                Arrays.asList(new ArtifactsDocLinksConfig("Test", "artifact1.zip", null, null))));
+    p.save();
+    updateTransientActions(p);
+    // Opening configure with TestZipBuilder causes 500.
+    p.getBuildersList().add(new CleanupBuilder());
+    p.getBuildersList().add(new TestZipBuilder("artifact1.zip"));
+
+    ArtifactsDocLinksProjectAction projectAction =
+        p.getAction(ArtifactsDocLinksProjectAction.class);
+
+    FreeStyleBuild build = p.scheduleBuild2(0).get(BUILD_TIMEOUT, TimeUnit.SECONDS);
+    ArtifactsDocLinksAction action = build.getAction(ArtifactsDocLinksAction.class);
+    ArtifactsDocLinksDocument doc = action.getArtifactsDocLinksDocumentList().get(0);
+
+    Page page =
+        wc.getPage(
+            new URL(
+                wc.getContextPath()
+                    + p.getUrl()
+                    + String.format("%s/%s", projectAction.getUrlName(), doc.getUrl())));
+    assertEquals(200, page.getWebResponse().getStatusCode());
+    Date lastModified =
+        DateUtil.parseDate(page.getWebResponse().getResponseHeaderValue("Last-Modified"));
+    assertNotNull(lastModified);
+
+    wc.addRequestHeader("If-Modified-Since", DateUtil.formatDate(lastModified));
+    page =
+        wc.getPage(
+            new URL(
+                wc.getContextPath()
+                    + p.getUrl()
+                    + String.format("%s/%s", projectAction.getUrlName(), doc.getUrl())));
+    assertEquals(304, page.getWebResponse().getStatusCode());
+
+    page =
+        wc.getPage(
+            new URL(
+                wc.getContextPath()
+                    + p.getUrl()
+                    + String.format("%s/%s", projectAction.getUrlName(), doc.getUrl())));
+    assertEquals(304, page.getWebResponse().getStatusCode());
+
+    Thread.sleep(1000);
+
+    build = p.scheduleBuild2(0).get(BUILD_TIMEOUT, TimeUnit.SECONDS);
+    action = build.getAction(ArtifactsDocLinksAction.class);
+    doc = action.getArtifactsDocLinksDocumentList().get(0);
+
+    page =
+        wc.getPage(
+            new URL(
+                wc.getContextPath()
+                    + p.getUrl()
+                    + String.format("%s/%s", projectAction.getUrlName(), doc.getUrl())));
+    assertEquals(200, page.getWebResponse().getStatusCode());
+  }
 }

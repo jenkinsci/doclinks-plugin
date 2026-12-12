@@ -31,30 +31,28 @@ import hudson.model.BuildListener;
 import hudson.tasks.Builder;
 import java.io.IOException;
 
-/**
- *
- */
+/** */
 public class TestFileBuilder extends Builder {
-    private String filename;
-    private String content;
+  private String filename;
+  private String content;
 
-    public TestFileBuilder(String filename, String content) {
-        this.filename = filename;
-        this.content = content;
+  public TestFileBuilder(String filename, String content) {
+    this.filename = filename;
+    this.content = content;
+  }
+
+  @Override
+  public boolean perform(AbstractBuild<?, ?> build, Launcher launcher, BuildListener listener)
+      throws InterruptedException, IOException {
+    FilePath file = build.getWorkspace().child(filename);
+    FilePath dir = file.getParent();
+
+    if (dir != null && !dir.exists()) {
+      dir.mkdirs();
     }
 
-    @Override
-    public boolean perform(AbstractBuild<?, ?> build, Launcher launcher, BuildListener listener)
-            throws InterruptedException, IOException {
-        FilePath file = build.getWorkspace().child(filename);
-        FilePath dir = file.getParent();
+    file.write(content, "UTF-8");
 
-        if (dir != null && !dir.exists()) {
-            dir.mkdirs();
-        }
-
-        file.write(content, "UTF-8");
-
-        return true;
-    }
+    return true;
+  }
 }

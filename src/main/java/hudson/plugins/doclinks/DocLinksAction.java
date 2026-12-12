@@ -20,69 +20,67 @@ import org.kohsuke.stapler.StaplerResponse;
  */
 public class DocLinksAction implements Action {
 
-    private final AbstractItem project;
-    private final Map<String, Document> documents;
+  private final AbstractItem project;
+  private final Map<String, Document> documents;
 
-    public DocLinksAction(final AbstractItem project, final Map<String, Document> document) {
-        this.project = project;
-        this.documents = document;
+  public DocLinksAction(final AbstractItem project, final Map<String, Document> document) {
+    this.project = project;
+    this.documents = document;
+  }
+
+  /** for jobMain.jelly */
+  public Map<String, Document> getDocumentsMap() {
+    return Collections.unmodifiableMap(documents);
+  }
+
+  @Override
+  public String getDisplayName() {
+    return "";
+  }
+
+  @Override
+  public String getIconFileName() {
+    return null;
+  }
+
+  @Override
+  public String getUrlName() {
+    return Constants.PLUGIN_URL;
+  }
+
+  public boolean hasDocument(final Document doc) {
+    return doc.hasResources(project);
+  }
+
+  public DirectoryBrowserSupport doDynamic(final StaplerRequest req, final StaplerResponse rsp)
+      throws IOException, ServletException {
+
+    // get document id from request
+    final String id = DocLinksUtils.getDocumentId(req.getRestOfPath());
+    if (id == null) {
+      LOGGER.warning(Messages.DocLinksAction_IllegalURI(req.getRestOfPath()));
+      rsp.sendError(HttpServletResponse.SC_NOT_FOUND);
+      return null;
     }
 
-    /**
-     * for jobMain.jelly
-     */
-    public Map<String, Document> getDocumentsMap() {
-        return Collections.unmodifiableMap(documents);
+    // check document
+    final Document doc = documents.get(id);
+    if (doc == null) {
+      LOGGER.warning(Messages.DocLinksAction_DocumentNotFound());
+      rsp.sendError(HttpServletResponse.SC_NOT_FOUND);
+      return null;
     }
 
-    @Override
-    public String getDisplayName() {
-        return "";
+    final FilePath basePath = new FilePath(DocLinksPublisher.getDocLinksDir(project));
+    final DirectoryBrowserSupport dbs =
+        new DirectoryBrowserSupport(this, basePath, Constants.PLUGIN_NAME, null, false);
+    // set indexfile
+    if (doc.getFile() != null) {
+      dbs.setIndexFileName(doc.getFile());
     }
 
-    @Override
-    public String getIconFileName() {
-        return null;
-    }
+    return dbs;
+  }
 
-    @Override
-    public String getUrlName() {
-        return Constants.PLUGIN_URL;
-    }
-
-    public boolean hasDocument(final Document doc) {
-        return doc.hasResources(project);
-    }
-
-    public DirectoryBrowserSupport doDynamic(final StaplerRequest req, final StaplerResponse rsp)
-            throws IOException, ServletException {
-
-        // get document id from request
-        final String id = DocLinksUtils.getDocumentId(req.getRestOfPath());
-        if (id == null) {
-            LOGGER.warning(Messages.DocLinksAction_IllegalURI(req.getRestOfPath()));
-            rsp.sendError(HttpServletResponse.SC_NOT_FOUND);
-            return null;
-        }
-
-        // check document
-        final Document doc = documents.get(id);
-        if (doc == null) {
-            LOGGER.warning(Messages.DocLinksAction_DocumentNotFound());
-            rsp.sendError(HttpServletResponse.SC_NOT_FOUND);
-            return null;
-        }
-
-        final FilePath basePath = new FilePath(DocLinksPublisher.getDocLinksDir(project));
-        final DirectoryBrowserSupport dbs =
-                new DirectoryBrowserSupport(this, basePath, Constants.PLUGIN_NAME, null, false);
-        // set indexfile
-        if (doc.getFile() != null) {
-            dbs.setIndexFileName(doc.getFile());
-        }
-
-        return dbs;
-    }
-
-    private static final Logger LOGGER = Logger.getLogger(DocLinksAction.class.getName());
+  private static final Logger LOGGER = Logger.getLogger(DocLinksAction.class.getName());
 }

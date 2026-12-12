@@ -45,270 +45,281 @@ import org.kohsuke.stapler.StaplerResponse;
 /**
  * Holds a link to an artifact published as a document.
  *
- * The build that holds the artifact is resolved by {@link StaplerRequest#findAncestorObject(Class)}
- * at runtime.
+ * <p>The build that holds the artifact is resolved by {@link
+ * StaplerRequest#findAncestorObject(Class)} at runtime.
  */
 public class ArtifactsDocLinksDocument implements ModelObject {
-    private static Logger LOGGER = Logger.getLogger(ArtifactsDocLinksDocument.class.getName());
-    private String artifactName;
-    /**
-     * @return the artifactName
-     */
-    public String getArtifactName() {
-        return artifactName;
+  private static Logger LOGGER = Logger.getLogger(ArtifactsDocLinksDocument.class.getName());
+  private String artifactName;
+
+  /**
+   * @return the artifactName
+   */
+  public String getArtifactName() {
+    return artifactName;
+  }
+
+  private String title;
+
+  /**
+   * @return the title
+   */
+  public String getTitle() {
+    return title;
+  }
+
+  private String initialPath;
+
+  /**
+   * @return the initialPath
+   */
+  public String getInitialPath() {
+    return initialPath;
+  }
+
+  private String indexFile;
+
+  /**
+   * @return the indexFile
+   */
+  public String getIndexFile() {
+    return indexFile;
+  }
+
+  private String id;
+
+  /**
+   * @return the id used in URL.
+   */
+  public String getId() {
+    return id;
+  }
+
+  /**
+   * @return the URL for the initial path.
+   */
+  public String getUrl() {
+    return (getInitialPath() != null)
+        ? String.format("%s/%s", Util.rawEncode(getId()), getInitialPath())
+        : Util.rawEncode(getId());
+  }
+
+  /**
+   * @param id
+   * @param artifactName
+   * @param title
+   * @param initialPath
+   * @param indexFile
+   */
+  public ArtifactsDocLinksDocument(
+      String id, String artifactName, String title, String initialPath, String indexFile) {
+    this.id = id;
+    this.artifactName = artifactName;
+    this.title = title;
+    this.initialPath = initialPath;
+    this.indexFile = indexFile;
+  }
+
+  /**
+   * @return
+   * @see hudson.model.ModelObject#getDisplayName()
+   */
+  @Override
+  public String getDisplayName() {
+    return getTitle();
+  }
+
+  /**
+   * Resolves the build containing the artifact by {@link StaplerRequest#findAncestorObject(Class)}
+   *
+   * @param req
+   * @return
+   */
+  protected AbstractBuild<?, ?> getBuild(StaplerRequest req) {
+    AbstractBuild<?, ?> build = req.findAncestorObject(AbstractBuild.class);
+    if (build != null) {
+      return build;
     }
 
-    private String title;
-    /**
-     * @return the title
-     */
-    public String getTitle() {
-        return title;
+    AbstractProject<?, ?> project = req.findAncestorObject(AbstractProject.class);
+    if (project != null) {
+      return project.getLastSuccessfulBuild();
     }
 
-    private String initialPath;
-    /**
-     * @return the initialPath
-     */
-    public String getInitialPath() {
-        return initialPath;
+    return null;
+  }
+
+  /**
+   * Send a contents of the artifact that is requested via HTTP.
+   *
+   * @param req
+   * @param resp
+   * @throws IOException
+   * @throws ServletException
+   */
+  public void doDynamic(StaplerRequest req, StaplerResponse resp)
+      throws IOException, ServletException {
+    AbstractBuild<?, ?> build = getBuild(req);
+    if (build == null) {
+      LOGGER.warning(String.format("No build found for url %s", req.getRequestURI()));
+      resp.sendError(HttpServletResponse.SC_NOT_FOUND);
+      return;
     }
 
-    private String indexFile;
-    /**
-     * @return the indexFile
-     */
-    public String getIndexFile() {
-        return indexFile;
+    File artifact = new File(build.getArtifactsDir(), getArtifactName());
+    if (!artifact.exists()) {
+      LOGGER.warning(
+          String.format(
+              "Artifact does not exists: %s for %s",
+              getArtifactName(), build.getFullDisplayName()));
+      resp.sendError(HttpServletResponse.SC_NOT_FOUND);
+      return;
+    }
+    if (!artifact.isFile()) {
+      LOGGER.warning(
+          String.format(
+              "Artifact is not a file: %s for %s", getArtifactName(), build.getFullDisplayName()));
+      resp.sendError(HttpServletResponse.SC_FORBIDDEN);
+      return;
     }
 
-    private String id;
-    /**
-     * @return the id used in URL.
-     */
-    public String getId() {
-        return id;
+    if (req.getDateHeader("If-Modified-Since") >= 0) {
+      if (req.getDateHeader("If-Modified-Since") >= artifact.lastModified()) {
+        resp.setStatus(HttpServletResponse.SC_NOT_MODIFIED);
+        return;
+      }
     }
 
-    /**
-     * @return the URL for the initial path.
-     */
-    public String getUrl() {
-        return (getInitialPath() != null)
-                ? String.format("%s/%s", Util.rawEncode(getId()), getInitialPath())
-                : Util.rawEncode(getId());
+    String path = req.getRestOfPath();
+    if (path.startsWith("/")) {
+      path = path.substring(1);
+    }
+    if (path.endsWith("/")) {
+      path = path.substring(0, path.length() - 1);
+    }
+    ZipFile zip = null;
+    try {
+      try {
+        zip = new ZipFile(artifact);
+      } catch (ZipException e) {
+        LOGGER.warning(
+            String.format(
+                "Artifact is not a zip file: %s for %s",
+                getArtifactName(), build.getFullDisplayName()));
+        resp.sendError(HttpServletResponse.SC_FORBIDDEN);
+        return;
+      }
+
+      if (path.length() > 0 && !req.getRequestURI().endsWith("/") && isDirectory(zip, path)) {
+        // It seems that getRestOfPath() never contains trailing slash.
+        // So we should see getRequestURI().
+        resp.sendRedirect(String.format("%s/", req.getRequestURI()));
+        return;
+      }
+
+      ZipEntry entry = getFileEntry(zip, path);
+      if (entry == null) {
+        resp.sendError(HttpServletResponse.SC_NOT_FOUND);
+        return;
+      }
+
+      InputStream is = null;
+      try {
+        is = zip.getInputStream(entry);
+        resp.serveFile(req, is, artifact.lastModified(), entry.getSize(), entry.getName());
+      } finally {
+        if (is != null) {
+          is.close();
+        }
+      }
+      return;
+    } finally {
+      if (zip != null) {
+        zip.close();
+      }
+    }
+  }
+
+  /**
+   * @param zip
+   * @param path
+   * @return
+   * @throws IOException
+   */
+  private ZipEntry getFileEntry(ZipFile zip, String path) throws IOException {
+    if (!isDirectory(zip, path)) {
+      ZipEntry entry = zip.getEntry(path);
+      if (entry != null) {
+        return entry;
+      }
     }
 
-    /**
-     * @param id
-     * @param artifactName
-     * @param title
-     * @param initialPath
-     * @param indexFile
-     */
-    public ArtifactsDocLinksDocument(
-            String id, String artifactName, String title, String initialPath, String indexFile) {
-        this.id = id;
-        this.artifactName = artifactName;
-        this.title = title;
-        this.initialPath = initialPath;
-        this.indexFile = indexFile;
+    String indexFile = getIndexFile();
+    if (StringUtils.isEmpty(indexFile)) {
+      indexFile = "index.html,index.htm";
     }
 
-    /**
-     * @return
-     * @see hudson.model.ModelObject#getDisplayName()
-     */
-    @Override
-    public String getDisplayName() {
-        return getTitle();
+    for (String file : StringUtils.split(indexFile, ",")) {
+      file = StringUtils.trim(file);
+      String filePath = StringUtils.isEmpty(path) ? file : String.format("%s/%s", path, file);
+      ZipEntry entry = zip.getEntry(filePath);
+      if (entry != null && !isDirectory(zip, entry)) {
+        return entry;
+      }
     }
 
-    /**
-     * Resolves the build containing the artifact by {@link StaplerRequest#findAncestorObject(Class)}
-     *
-     * @param req
-     * @return
-     */
-    protected AbstractBuild<?, ?> getBuild(StaplerRequest req) {
-        AbstractBuild<?, ?> build = req.findAncestorObject(AbstractBuild.class);
-        if (build != null) {
-            return build;
-        }
+    return null;
+  }
 
-        AbstractProject<?, ?> project = req.findAncestorObject(AbstractProject.class);
-        if (project != null) {
-            return project.getLastSuccessfulBuild();
-        }
+  /**
+   * @param zip
+   * @param entry
+   * @return
+   * @throws IOException
+   */
+  private static boolean isDirectory(ZipFile zip, ZipEntry entry) throws IOException {
+    if (entry.isDirectory()) {
+      return true;
+    }
+    InputStream is = zip.getInputStream(entry);
+    if (is == null) {
+      return true;
+    }
+    is.close();
+    return false;
+  }
 
-        return null;
+  /**
+   * @param zip
+   * @param path
+   * @return
+   * @throws IOException
+   */
+  public static boolean isDirectory(ZipFile zip, String path) throws IOException {
+    if (StringUtils.isEmpty(path) || "/".equals(path)) {
+      return true;
+    }
+    if (path.endsWith("/")) {
+      path = path.substring(0, path.length() - 1);
     }
 
-    /**
-     * Send a contents of the artifact that is requested via HTTP.
-     *
-     * @param req
-     * @param resp
-     * @throws IOException
-     * @throws ServletException
-     */
-    public void doDynamic(StaplerRequest req, StaplerResponse resp) throws IOException, ServletException {
-        AbstractBuild<?, ?> build = getBuild(req);
-        if (build == null) {
-            LOGGER.warning(String.format("No build found for url %s", req.getRequestURI()));
-            resp.sendError(HttpServletResponse.SC_NOT_FOUND);
-            return;
-        }
-
-        File artifact = new File(build.getArtifactsDir(), getArtifactName());
-        if (!artifact.exists()) {
-            LOGGER.warning(String.format(
-                    "Artifact does not exists: %s for %s", getArtifactName(), build.getFullDisplayName()));
-            resp.sendError(HttpServletResponse.SC_NOT_FOUND);
-            return;
-        }
-        if (!artifact.isFile()) {
-            LOGGER.warning(
-                    String.format("Artifact is not a file: %s for %s", getArtifactName(), build.getFullDisplayName()));
-            resp.sendError(HttpServletResponse.SC_FORBIDDEN);
-            return;
-        }
-
-        if (req.getDateHeader("If-Modified-Since") >= 0) {
-            if (req.getDateHeader("If-Modified-Since") >= artifact.lastModified()) {
-                resp.setStatus(HttpServletResponse.SC_NOT_MODIFIED);
-                return;
-            }
-        }
-
-        String path = req.getRestOfPath();
-        if (path.startsWith("/")) {
-            path = path.substring(1);
-        }
-        if (path.endsWith("/")) {
-            path = path.substring(0, path.length() - 1);
-        }
-        ZipFile zip = null;
-        try {
-            try {
-                zip = new ZipFile(artifact);
-            } catch (ZipException e) {
-                LOGGER.warning(String.format(
-                        "Artifact is not a zip file: %s for %s", getArtifactName(), build.getFullDisplayName()));
-                resp.sendError(HttpServletResponse.SC_FORBIDDEN);
-                return;
-            }
-
-            if (path.length() > 0 && !req.getRequestURI().endsWith("/") && isDirectory(zip, path)) {
-                // It seems that getRestOfPath() never contains trailing slash.
-                // So we should see getRequestURI().
-                resp.sendRedirect(String.format("%s/", req.getRequestURI()));
-                return;
-            }
-
-            ZipEntry entry = getFileEntry(zip, path);
-            if (entry == null) {
-                resp.sendError(HttpServletResponse.SC_NOT_FOUND);
-                return;
-            }
-
-            InputStream is = null;
-            try {
-                is = zip.getInputStream(entry);
-                resp.serveFile(req, is, artifact.lastModified(), entry.getSize(), entry.getName());
-            } finally {
-                if (is != null) {
-                    is.close();
-                }
-            }
-            return;
-        } finally {
-            if (zip != null) {
-                zip.close();
-            }
-        }
+    {
+      ZipEntry entry = zip.getEntry(path);
+      if (entry != null) {
+        return isDirectory(zip, entry);
+      }
     }
 
-    /**
-     * @param zip
-     * @param path
-     * @return
-     * @throws IOException
-     */
-    private ZipEntry getFileEntry(ZipFile zip, String path) throws IOException {
-        if (!isDirectory(zip, path)) {
-            ZipEntry entry = zip.getEntry(path);
-            if (entry != null) {
-                return entry;
-            }
-        }
+    String dirPrefix = String.format("%s/", path);
 
-        String indexFile = getIndexFile();
-        if (StringUtils.isEmpty(indexFile)) {
-            indexFile = "index.html,index.htm";
-        }
-
-        for (String file : StringUtils.split(indexFile, ",")) {
-            file = StringUtils.trim(file);
-            String filePath = StringUtils.isEmpty(path) ? file : String.format("%s/%s", path, file);
-            ZipEntry entry = zip.getEntry(filePath);
-            if (entry != null && !isDirectory(zip, entry)) {
-                return entry;
-            }
-        }
-
-        return null;
+    Enumeration<? extends ZipEntry> entryEnum = zip.entries();
+    while (entryEnum.hasMoreElements()) {
+      ZipEntry entry = entryEnum.nextElement();
+      if (entry.getName().startsWith(dirPrefix)) {
+        return true;
+      }
     }
 
-    /**
-     * @param zip
-     * @param entry
-     * @return
-     * @throws IOException
-     */
-    private static boolean isDirectory(ZipFile zip, ZipEntry entry) throws IOException {
-        if (entry.isDirectory()) {
-            return true;
-        }
-        InputStream is = zip.getInputStream(entry);
-        if (is == null) {
-            return true;
-        }
-        is.close();
-        return false;
-    }
-
-    /**
-     * @param zip
-     * @param path
-     * @return
-     * @throws IOException
-     */
-    public static boolean isDirectory(ZipFile zip, String path) throws IOException {
-        if (StringUtils.isEmpty(path) || "/".equals(path)) {
-            return true;
-        }
-        if (path.endsWith("/")) {
-            path = path.substring(0, path.length() - 1);
-        }
-
-        {
-            ZipEntry entry = zip.getEntry(path);
-            if (entry != null) {
-                return isDirectory(zip, entry);
-            }
-        }
-
-        String dirPrefix = String.format("%s/", path);
-
-        Enumeration<? extends ZipEntry> entryEnum = zip.entries();
-        while (entryEnum.hasMoreElements()) {
-            ZipEntry entry = entryEnum.nextElement();
-            if (entry.getName().startsWith(dirPrefix)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    return false;
+  }
 }

@@ -27,42 +27,39 @@ package hudson.plugins.doclinks.artifacts.testtools;
 import hudson.model.AbstractProject;
 import org.jvnet.hudson.test.HudsonTestCase;
 
-/**
- *
- */
+/** */
 public abstract class ArtifactDocLinksHudsonTestCase extends HudsonTestCase {
-    private WebClient aWebClient = null;
+  private WebClient aWebClient = null;
 
-    @Override
-    protected void setUp() throws Exception {
-        super.setUp();
-        aWebClient = null;
-    }
+  @Override
+  protected void setUp() throws Exception {
+    super.setUp();
+    aWebClient = null;
+  }
 
-    /**
-     * Singleton for {@link WebClient}.
-     *
-     * There seems no way to have {@link WebClient} close the connection.
-     * This causes Jenkins exhaust its connection pools
-     * when creating {@link WebClient} for each assertion step.
-     *
-     * @return
-     */
-    protected synchronized WebClient getWebClient() {
-        if (aWebClient == null) {
-            aWebClient = createWebClient();
-        }
-        return aWebClient;
+  /**
+   * Singleton for {@link WebClient}.
+   *
+   * <p>There seems no way to have {@link WebClient} close the connection. This causes Jenkins
+   * exhaust its connection pools when creating {@link WebClient} for each assertion step.
+   *
+   * @return
+   */
+  protected synchronized WebClient getWebClient() {
+    if (aWebClient == null) {
+      aWebClient = createWebClient();
     }
+    return aWebClient;
+  }
 
-    @Override
-    public WebClient createWebClient() {
-        WebClient wc = new WebClient();
-        return wc;
-    }
+  @Override
+  public WebClient createWebClient() {
+    WebClient wc = new WebClient();
+    return wc;
+  }
 
-    protected void updateTransientActions(AbstractProject<?, ?> p) throws Exception {
-        WebClient wc = getWebClient();
-        submit(wc.getPage(p, "configure").getFormByName("config"));
-    }
+  protected void updateTransientActions(AbstractProject<?, ?> p) throws Exception {
+    WebClient wc = getWebClient();
+    submit(wc.getPage(p, "configure").getFormByName("config"));
+  }
 }

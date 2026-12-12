@@ -28,56 +28,54 @@ import hudson.model.AbstractBuild;
 import org.kohsuke.stapler.Stapler;
 import org.kohsuke.stapler.StaplerRequest;
 
-/**
- * Action to show a link to artifact documents in side menu of projects.
- */
+/** Action to show a link to artifact documents in side menu of projects. */
 public class ArtifactsDocLinksProjectAction extends ArtifactsDocsLinksActionBase {
-    /**
-     * Returns the {@link ArtifactsDocLinksAction} in the last build that have artifact documents.
-     *
-     * Resolves the owner by {@link StaplerRequest#findAncestorObject(Class)}.
-     *
-     * @param req
-     * @return the last {@link ArtifactsDocLinksAction}. null if no proper build exists.
-     */
-    public ArtifactsDocLinksAction getLastBuildAction(StaplerRequest req) {
-        AbstractBuild<?, ?> build = getBuild(req);
-        return (build != null) ? build.getAction(ArtifactsDocLinksAction.class) : null;
-    }
+  /**
+   * Returns the {@link ArtifactsDocLinksAction} in the last build that have artifact documents.
+   *
+   * <p>Resolves the owner by {@link StaplerRequest#findAncestorObject(Class)}.
+   *
+   * @param req
+   * @return the last {@link ArtifactsDocLinksAction}. null if no proper build exists.
+   */
+  public ArtifactsDocLinksAction getLastBuildAction(StaplerRequest req) {
+    AbstractBuild<?, ?> build = getBuild(req);
+    return (build != null) ? build.getAction(ArtifactsDocLinksAction.class) : null;
+  }
 
-    /**
-     * An icon file used in the side menu of a project.
-     *
-     * @return an icon path. null if no artifact documents are available.
-     * @see hudson.plugins.doclinks.artifacts.ArtifactsDocsLinksActionBase#getIconFileName()
-     */
-    @Override
-    public String getIconFileName() {
-        if (getBuild(Stapler.getCurrentRequest()) == null) {
-            return null;
-        }
-        return super.getIconFileName();
+  /**
+   * An icon file used in the side menu of a project.
+   *
+   * @return an icon path. null if no artifact documents are available.
+   * @see hudson.plugins.doclinks.artifacts.ArtifactsDocsLinksActionBase#getIconFileName()
+   */
+  @Override
+  public String getIconFileName() {
+    if (getBuild(Stapler.getCurrentRequest()) == null) {
+      return null;
     }
+    return super.getIconFileName();
+  }
 
-    /**
-     * @return
-     * @see hudson.model.Action#getDisplayName()
-     */
-    @Override
-    public String getDisplayName() {
-        return Messages.ArtifactsDocLinksProjectAction_DisplayName();
-    }
+  /**
+   * @return
+   * @see hudson.model.Action#getDisplayName()
+   */
+  @Override
+  public String getDisplayName() {
+    return Messages.ArtifactsDocLinksProjectAction_DisplayName();
+  }
 
-    /**
-     * Returns {@link ArtifactsDocLinksDocument} specified by the URL.
-     *
-     * Delegates to the last {@link ArtifactsDocLinksAction}.
-     *
-     * @param token
-     * @param req
-     * @return
-     */
-    public ArtifactsDocLinksDocument getDynamic(String token, StaplerRequest req) {
-        return getLastBuildAction(req).getDynamic(token);
-    }
+  /**
+   * Returns {@link ArtifactsDocLinksDocument} specified by the URL.
+   *
+   * <p>Delegates to the last {@link ArtifactsDocLinksAction}.
+   *
+   * @param token
+   * @param req
+   * @return
+   */
+  public ArtifactsDocLinksDocument getDynamic(String token, StaplerRequest req) {
+    return getLastBuildAction(req).getDynamic(token);
+  }
 }

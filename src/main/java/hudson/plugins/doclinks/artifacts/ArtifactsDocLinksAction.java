@@ -28,54 +28,54 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
-/**
- * An action to hold the link to artifact documents.
- */
+/** An action to hold the link to artifact documents. */
 public class ArtifactsDocLinksAction extends ArtifactsDocsLinksActionBase {
-    private List<ArtifactsDocLinksDocument> artifactsDocLinksDocumentList = new ArrayList<ArtifactsDocLinksDocument>();
-    /**
-     * @return the list of artifact documents.
-     */
-    public List<ArtifactsDocLinksDocument> getArtifactsDocLinksDocumentList() {
-        return artifactsDocLinksDocumentList;
+  private List<ArtifactsDocLinksDocument> artifactsDocLinksDocumentList =
+      new ArrayList<ArtifactsDocLinksDocument>();
+
+  /**
+   * @return the list of artifact documents.
+   */
+  public List<ArtifactsDocLinksDocument> getArtifactsDocLinksDocumentList() {
+    return artifactsDocLinksDocumentList;
+  }
+
+  /**
+   * @param doc
+   * @return
+   */
+  public boolean add(ArtifactsDocLinksDocument doc) {
+    return getArtifactsDocLinksDocumentList().add(doc);
+  }
+
+  /**
+   * @param docs
+   * @return
+   */
+  public boolean addAll(Collection<ArtifactsDocLinksDocument> docs) {
+    return getArtifactsDocLinksDocumentList().addAll(docs);
+  }
+
+  /**
+   * @return
+   * @see hudson.model.Action#getDisplayName()
+   */
+  @Override
+  public String getDisplayName() {
+    return Messages.ArtifactsDocLinksAction_DisplayName();
+  }
+
+  /**
+   * @param token
+   * @return
+   */
+  public ArtifactsDocLinksDocument getDynamic(String token) {
+    for (ArtifactsDocLinksDocument doc : getArtifactsDocLinksDocumentList()) {
+      if (token.equals(doc.getId())) {
+        return doc;
+      }
     }
 
-    /**
-     * @param doc
-     * @return
-     */
-    public boolean add(ArtifactsDocLinksDocument doc) {
-        return getArtifactsDocLinksDocumentList().add(doc);
-    }
-
-    /**
-     * @param docs
-     * @return
-     */
-    public boolean addAll(Collection<ArtifactsDocLinksDocument> docs) {
-        return getArtifactsDocLinksDocumentList().addAll(docs);
-    }
-
-    /**
-     * @return
-     * @see hudson.model.Action#getDisplayName()
-     */
-    @Override
-    public String getDisplayName() {
-        return Messages.ArtifactsDocLinksAction_DisplayName();
-    }
-
-    /**
-     * @param token
-     * @return
-     */
-    public ArtifactsDocLinksDocument getDynamic(String token) {
-        for (ArtifactsDocLinksDocument doc : getArtifactsDocLinksDocumentList()) {
-            if (token.equals(doc.getId())) {
-                return doc;
-            }
-        }
-
-        return null;
-    }
+    return null;
+  }
 }

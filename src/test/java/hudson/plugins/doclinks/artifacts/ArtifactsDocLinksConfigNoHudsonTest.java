@@ -28,71 +28,74 @@ import hudson.plugins.doclinks.artifacts.ArtifactsDocLinksConfig.DescriptorImpl;
 import hudson.util.FormValidation;
 import junit.framework.TestCase;
 
-/**
- *
- */
+/** */
 public class ArtifactsDocLinksConfigNoHudsonTest extends TestCase {
-    private DescriptorImpl getDescriptor() {
-        return new DescriptorImpl();
-    }
+  private DescriptorImpl getDescriptor() {
+    return new DescriptorImpl();
+  }
 
-    public void testArtifactsDocLinksConfig() throws Exception {
-        {
-            ArtifactsDocLinksConfig target = new ArtifactsDocLinksConfig(
-                    "Some Document Title", "**/*.zip", "path/to/initial/", "defaults.html,defaults.shtml");
-            assertEquals("Some Document Title", target.getTitle());
-            assertEquals("**/*.zip", target.getArtifactsPattern());
-            assertEquals("path/to/initial/", target.getInitialPath());
-            assertEquals("defaults.html,defaults.shtml", target.getIndexFile());
-        }
-        {
-            ArtifactsDocLinksConfig target = new ArtifactsDocLinksConfig(
-                    "    Some Document Title     ",
-                    "  **/*.zip  ,  **/*.jar  ",
-                    "   path/to/initial/   ",
-                    " defaults.html , defaults.shtml ");
-            assertEquals("Some Document Title", target.getTitle());
-            assertEquals("**/*.zip  ,  **/*.jar", target.getArtifactsPattern());
-            assertEquals("path/to/initial/", target.getInitialPath());
-            assertEquals("defaults.html , defaults.shtml", target.getIndexFile());
-        }
-        {
-            ArtifactsDocLinksConfig target = new ArtifactsDocLinksConfig(null, null, null, null);
-            assertNull(target.getTitle());
-            assertNull(target.getArtifactsPattern());
-            assertNull(target.getInitialPath());
-            assertNull(target.getIndexFile());
-        }
-        {
-            ArtifactsDocLinksConfig target = new ArtifactsDocLinksConfig("", "", "", "");
-            assertEquals("", target.getTitle());
-            assertEquals("", target.getArtifactsPattern());
-            assertEquals("", target.getInitialPath());
-            assertEquals("", target.getIndexFile());
-        }
-        {
-            ArtifactsDocLinksConfig target = new ArtifactsDocLinksConfig("    ", "  ", "   ", " ");
-            assertEquals("", target.getTitle());
-            assertEquals("", target.getArtifactsPattern());
-            assertEquals("", target.getInitialPath());
-            assertEquals("", target.getIndexFile());
-        }
+  public void testArtifactsDocLinksConfig() throws Exception {
+    {
+      ArtifactsDocLinksConfig target =
+          new ArtifactsDocLinksConfig(
+              "Some Document Title",
+              "**/*.zip",
+              "path/to/initial/",
+              "defaults.html,defaults.shtml");
+      assertEquals("Some Document Title", target.getTitle());
+      assertEquals("**/*.zip", target.getArtifactsPattern());
+      assertEquals("path/to/initial/", target.getInitialPath());
+      assertEquals("defaults.html,defaults.shtml", target.getIndexFile());
     }
+    {
+      ArtifactsDocLinksConfig target =
+          new ArtifactsDocLinksConfig(
+              "    Some Document Title     ",
+              "  **/*.zip  ,  **/*.jar  ",
+              "   path/to/initial/   ",
+              " defaults.html , defaults.shtml ");
+      assertEquals("Some Document Title", target.getTitle());
+      assertEquals("**/*.zip  ,  **/*.jar", target.getArtifactsPattern());
+      assertEquals("path/to/initial/", target.getInitialPath());
+      assertEquals("defaults.html , defaults.shtml", target.getIndexFile());
+    }
+    {
+      ArtifactsDocLinksConfig target = new ArtifactsDocLinksConfig(null, null, null, null);
+      assertNull(target.getTitle());
+      assertNull(target.getArtifactsPattern());
+      assertNull(target.getInitialPath());
+      assertNull(target.getIndexFile());
+    }
+    {
+      ArtifactsDocLinksConfig target = new ArtifactsDocLinksConfig("", "", "", "");
+      assertEquals("", target.getTitle());
+      assertEquals("", target.getArtifactsPattern());
+      assertEquals("", target.getInitialPath());
+      assertEquals("", target.getIndexFile());
+    }
+    {
+      ArtifactsDocLinksConfig target = new ArtifactsDocLinksConfig("    ", "  ", "   ", " ");
+      assertEquals("", target.getTitle());
+      assertEquals("", target.getArtifactsPattern());
+      assertEquals("", target.getInitialPath());
+      assertEquals("", target.getIndexFile());
+    }
+  }
 
-    public void testDescriptor_doCheckTitleOk() {
-        DescriptorImpl descriptor = getDescriptor();
-        {
-            assertEquals(FormValidation.Kind.OK, descriptor.doCheckTitle("Some Title").kind);
-            assertEquals(FormValidation.Kind.OK, descriptor.doCheckTitle("  Some Title  ").kind);
-        }
+  public void testDescriptor_doCheckTitleOk() {
+    DescriptorImpl descriptor = getDescriptor();
+    {
+      assertEquals(FormValidation.Kind.OK, descriptor.doCheckTitle("Some Title").kind);
+      assertEquals(FormValidation.Kind.OK, descriptor.doCheckTitle("  Some Title  ").kind);
     }
+  }
 
-    public void testDescriptor_doCheckTitleError() {
-        DescriptorImpl descriptor = getDescriptor();
-        {
-            assertEquals(FormValidation.Kind.ERROR, descriptor.doCheckTitle(null).kind);
-            assertEquals(FormValidation.Kind.ERROR, descriptor.doCheckTitle("").kind);
-            assertEquals(FormValidation.Kind.ERROR, descriptor.doCheckTitle("  ").kind);
-        }
+  public void testDescriptor_doCheckTitleError() {
+    DescriptorImpl descriptor = getDescriptor();
+    {
+      assertEquals(FormValidation.Kind.ERROR, descriptor.doCheckTitle(null).kind);
+      assertEquals(FormValidation.Kind.ERROR, descriptor.doCheckTitle("").kind);
+      assertEquals(FormValidation.Kind.ERROR, descriptor.doCheckTitle("  ").kind);
     }
+  }
 }

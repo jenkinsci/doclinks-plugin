@@ -31,16 +31,14 @@ import hudson.model.BuildListener;
 import hudson.tasks.Builder;
 import java.io.IOException;
 
-/**
- *
- */
+/** */
 public class CleanupBuilder extends Builder {
-    @Override
-    public boolean perform(AbstractBuild<?, ?> build, Launcher launcher, BuildListener listener)
-            throws InterruptedException, IOException {
-        for (FilePath path : build.getWorkspace().list()) {
-            path.deleteRecursive();
-        }
-        return true;
+  @Override
+  public boolean perform(AbstractBuild<?, ?> build, Launcher launcher, BuildListener listener)
+      throws InterruptedException, IOException {
+    for (FilePath path : build.getWorkspace().list()) {
+      path.deleteRecursive();
     }
+    return true;
+  }
 }
