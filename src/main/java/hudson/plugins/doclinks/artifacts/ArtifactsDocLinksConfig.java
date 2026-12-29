@@ -273,17 +273,5 @@ public class ArtifactsDocLinksConfig implements Describable<ArtifactsDocLinksCon
 
             return FormValidation.ok();
         }
-
-        @Override
-        public String getCheckUrl(String fieldName) {
-            if ("initialPath".equals(fieldName)) {
-                String url = super.getCheckUrl(fieldName);
-                if (!url.contains("artifactsPattern")) {
-                    url += "+ '&artifactsPattern='" + "+ toValue(findPreviousFormItem(this, 'artifactsPattern'))";
-                }
-                return url;
-            }
-            return super.getCheckUrl(fieldName);
-        }
     }
 }

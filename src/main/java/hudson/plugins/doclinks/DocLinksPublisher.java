@@ -137,20 +137,24 @@ public class DocLinksPublisher extends Recorder {
          * check to see if title is not null.
          */
         public FormValidation doCheckTitle(
-                @AncestorInPath final AbstractProject<?, ?> project, @QueryParameter final String title)
+                @AncestorInPath final AbstractProject<?, ?> project,
+                @QueryParameter final String title,
+                @QueryParameter final String value)
                 throws IOException, ServletException {
             project.checkPermission(Job.CONFIGURE);
-            return DocLinksUtils.validateTitle(title);
+            return DocLinksUtils.validateTitle(title != null ? title : value);
         }
 
         /**
          * check to see if directory is valid and exists.
          */
         public FormValidation doCheckDirectory(
-                @AncestorInPath final AbstractProject<?, ?> project, @QueryParameter final String dir)
+                @AncestorInPath final AbstractProject<?, ?> project,
+                @QueryParameter final String dir,
+                @QueryParameter final String value)
                 throws IOException, ServletException {
             project.checkPermission(Job.CONFIGURE);
-            return DocLinksUtils.validateDirectory(project, dir);
+            return DocLinksUtils.validateDirectory(project, dir != null ? dir : value);
         }
 
         /**
@@ -159,10 +163,13 @@ public class DocLinksPublisher extends Recorder {
         public FormValidation doCheckFile(
                 @AncestorInPath final AbstractProject<?, ?> project,
                 @QueryParameter final String dir,
-                @QueryParameter final String file)
+                @QueryParameter("doc.directory") final String docDirectory,
+                @QueryParameter final String file,
+                @QueryParameter final String value)
                 throws IOException, ServletException {
             project.checkPermission(Job.CONFIGURE);
-            return DocLinksUtils.validateFile(project, dir, file);
+            return DocLinksUtils.validateFile(
+                    project, docDirectory != null ? docDirectory : dir, file != null ? file : value);
         }
 
         @Override
