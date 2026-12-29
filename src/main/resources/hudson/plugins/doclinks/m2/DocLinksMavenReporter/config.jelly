@@ -6,7 +6,8 @@
 
         <f:entry title="${%Title}" >
           <f:textbox name="doc.title" value="${doc.title}"
-                     checkUrl="'descriptorByName/DocLinksMavenReporter/checkTitle?title='+encodeURIComponent(this.value)"/>
+                     checkUrl="descriptorByName/DocLinksMavenReporter/checkTitle"
+                     checkDependsOn="" />
         </f:entry>
 
         <f:entry title="${%Description}" >
@@ -16,8 +17,8 @@
         <f:entry title="${%Directory to archive}"
                  description="${%directory.description}">
           <f:textbox name="doc.directory" value="${doc.directory}"
-                     onchange="findMatchingFormInput(this,'doc.file').onchange()"
-                     checkUrl="'descriptorByName/DocLinksMavenReporter/checkDirectory?dir='+encodeURIComponent(this.value)" />
+                     checkUrl="descriptorByName/DocLinksMavenReporter/checkDirectory"
+                     checkDependsOn="" />
           <label>
              <f:checkbox name="doc.recursive" checked="${doc.recursive}" />
              ${%archive recursively}
@@ -27,7 +28,8 @@
         <f:entry title="${%Index file}"
                  description="${%file.description}" >
           <f:textbox name="doc.file" value="${doc.file}"
-                     checkUrl="'descriptorByName/DocLinksMavenReporter/checkFile?dir=' + encodeURIComponent(findMatchingFormInput(this, 'doc.directory').value) + '&amp;file='+encodeURIComponent(this.value)" />
+                     checkUrl="descriptorByName/DocLinksMavenReporter/checkFile"
+                     checkDependsOn="doc.directory" />
         </f:entry>
         <input name="doc.id" type="hidden" value="${doc.id}" />
 
